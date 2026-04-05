@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+
+  <title>妙麗歲數計算機</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    body {
+      margin: 0;
+      font-family: "Segoe UI", sans-serif;
+      background: linear-gradient(135deg, #a8edea, #fed6e3);
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .card {
+      background: white;
+      padding: 30px;
+      border-radius: 20px;
+      width: 380px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+      text-align: center;
+      animation: fadeIn 0.8s ease;
+    }
+
+    .dog-icon {
+      font-size: 50px;
+      animation: float 2s infinite ease-in-out;
+    }
+
+    h1 {
+      margin: 10px 0 20px;
+    }
+
+    .form-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 20px 0;
+    }
+
+    label {
+      min-width: 120px;
+      font-size: 14px;
+    }
+
+    input[type="date"] {
+      flex: 1;
+      padding: 8px;
+      border-radius: 8px;
+      border: 1px solid #ddd;
+    }
+
+    button {
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #ff9a9e, #fad0c4);
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    button:hover {
+      transform: scale(1.03);
+    }
+
+    .result {
+      margin-top: 20px;
+      padding: 15px;
+      border-radius: 12px;
+      background: #f3f6fb;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: 0.5s;
+      white-space: pre-line;
+    }
+
+    .result.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .info {
+      font-size: 13px;
+      margin-top: 8px;
+      color: #666;
+      line-height: 1.5;
+    }
+
+    @keyframes fadeIn {
+      from {opacity: 0; transform: translateY(20px);}
+      to {opacity: 1; transform: translateY(0);}
+    }
+
+    @keyframes float {
+      0% {transform: translateY(0);}
+      50% {transform: translateY(-8px);}
+      100% {transform: translateY(0);}
+    }
+  </style>
+</head>
+
+<body>
+
+<div class="card">
+  <div class="dog-icon">🐶</div>
+  <h1>妙麗歲數計算機</h1>
+
+  <div class="form-row">
+    <label>狗狗的出生日期</label>
+    <input type="date" id="birthdate">
+  </div>
+
+  <button onclick="calculate()">開始計算</button>
+
+  <div class="info">
+    功能：計算狗狗年齡與對應人類年齡
+  </div>
+
+  <div class="result" id="result"></div>
+</div>
+
+<script>
+// 👉 載入時恢復資料
+window.onload = function() {
+  const savedDate = localStorage.getItem("dogBirthdate");
+  const savedResult = localStorage.getItem("dogResult");
+
+  if (savedDate) {
+    document.getElementById("birthdate").value = savedDate;
+  }
+
+  if (savedResult) {
+    const resultDiv = document.getElementById("result");
+    resultDiv.innerText = savedResult;
+    resultDiv.classList.add("show");
+  }
+};
+
+function animateNumber(start, end, duration, callback) {
+  let startTime = null;
+
+  function step(timestamp) {
+    if (!startTime) startTime = timestamp;
+    let progress = Math.min((timestamp - startTime) / duration, 1);
+    let value = start + (end - start) * progress;
+    callback(value);
+
+    if (progress < 1) {
+      requestAnimationFrame(step);
+    }
+  }
+
+  requestAnimationFrame(step);
+}
+
+function calculate() {
+  const input = document.getElementById("birthdate").value;
+  const resultDiv = document.getElementById("result");
+
+  if (!input) {
+    resultDiv.innerText = "請選擇出生日期！";
+    resultDiv.classList.add("show");
+    return;
+  }
+
+  // 👉 儲存輸入
+  localStorage.setItem("dogBirthdate", input);
+
+  const birth = new Date(input);
+  const today = new Date();
+
+  let years = today.getFullYear() - birth.getFullYear();
+  let months = today.getMonth() - birth.getMonth();
+
+  if (months < 0 || (months === 0 && today.getDate() < birth.getDate())) {
+    years--;
+  }
+
+  if (years < 0) {
+    resultDiv.innerText = "出生日期不可晚於今天！";
+    resultDiv.classList.add("show");
+    return;
+  }
+
+  // 👉 年齡換算（依據來源概念）
+  let humanAge;
+  if (years <= 2) {
+    humanAge = years * 12.5;
+  } else {
+    humanAge = 25 + (years - 2) * 4.95;
+  }
+
+  resultDiv.classList.add("show");
+
+  animateNumber(0, years, 800, (val) => {
+    const dogAge = val.toFixed(1);
+
+    animateNumber(0, humanAge, 800, (val2) => {
+      const human = val2.toFixed(1);
+
+      const finalText =
+`妙麗現在大約 ${dogAge} 歲狗年齡，
+換算成人類年齡大約是 ${human} 歲。`;
+
+      resultDiv.innerText = finalText;
+
+      // 👉 儲存結果
+      localStorage.setItem("dogResult", finalText);
+    });
+  });
+}
+</script>
+
+</body>
+</html>
+
